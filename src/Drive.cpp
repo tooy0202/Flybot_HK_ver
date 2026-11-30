@@ -82,7 +82,7 @@ void LaneChange(int direction)
     // direction = -1 เลี้ยวซ้าย
 
     double turnSpeed = 80;
-    int turnTime = 240;
+    int turnTime = 220;
 
     DT_Left.spin(forward, direction * turnSpeed, pct);
     DT_Right.spin(forward, -direction * turnSpeed, pct);
