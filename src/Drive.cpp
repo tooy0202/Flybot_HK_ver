@@ -10,6 +10,12 @@ double Maxspeed = 1.0;
 bool Drive = true;
 bool I_want_to_drive = true;
 
+void SetTorque_DtLeft_DtRight(double torqueleft, double torqueright)
+{
+    DT_Left.setMaxTorque(torqueleft, pct);
+    DT_Right.setMaxTorque(torqueright, pct);
+}
+
 void DriveTrainStop_SetStop(vex::brakeType mode)
 {
     DT_Left.setStopping(mode);

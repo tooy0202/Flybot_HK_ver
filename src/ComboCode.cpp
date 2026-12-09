@@ -11,8 +11,8 @@ using namespace vex;
 
 int countBB = 0;
 int countturn = 0;
-int MaxWait = 32;
-double disShoot = 606;
+int MaxWait = 31;
+double disShoot = 602;
 double MAX_JUMP = 36;
 bool press = false;
 bool AutoShootRuning = false;
@@ -71,11 +71,11 @@ void Start_game()
     SetVel_DtLeft_DtRight(10, 60);
     DT_Left.spin(forward);
     DT_Right.spin(forward);
-    wait(0.35, sec);
+    wait(0.3, sec);
     SetVel_DtLeft_DtRight(50, 45);
     DT_Left.spin(forward);
     DT_Right.spin(forward);
-    // แบบที่ 2-----------------
+    // --------------------------
     while (DT_Left.velocity(pct) > 5 && DT_Right.velocity(pct) > 5)
     {
         /* code */
@@ -92,7 +92,7 @@ void Start_game()
     intake_Now = true;
     wait(0.25, sec);
     L4_up();
-    wait(0.6, sec);
+    wait(0.8, sec);
     SetVel_DtLeft_DtRight(100, 100);
     DT_Left.spinFor(reverse, 100, degrees, false);
     Intake_action_now = true;
@@ -120,9 +120,9 @@ void L4_Combo()
     // wait(0.15, sec);
     intake_Now = true;
     // Intake_down();
-    wait(0.25, sec);
+    wait(0.35, sec);
     L4_up();
-    wait(0.7, sec);
+    wait(0.8, sec);
     SetVel_DtLeft_DtRight(100, 100);
     DT_Left.spinFor(reverse, 220, degrees, false);
     Intake_action_now = true;
@@ -134,312 +134,273 @@ void L4_Combo()
     Drive = true;
 }
 
+// ==================================================
+// SHOOT HELPER FUNCTIONS
+// ==================================================
+
+static void ShootDrive(double leftSpeed, double rightSpeed,
+                       vex::directionType leftDir,
+                       vex::directionType rightDir)
+{
+    SetVel_DtLeft_DtRight(leftSpeed, rightSpeed);
+
+    DT_Left.spin(leftDir);
+    DT_Right.spin(rightDir);
+}
+
+static double ShootSmoothSpeed(double distance,
+                               double startDis, double stopDis,
+                               double minSpeed, double maxSpeed)
+{
+    double t = (distance - stopDis) / (startDis - stopDis);
+
+    if (t > 1.0) t = 1.0;
+    if (t < 0.0) t = 0.0;
+
+    double smooth = t * t * (3.0 - 2.0 * t);
+
+    return minSpeed + (maxSpeed - minSpeed) * smooth;
+}
+
+
 void Shoot()
 {
     // ==================================================
-    // [1] INITIALIZE : เตรียมระบบก่อนเริ่มยิง
+    // [1] INITIALIZE
     // ==================================================
     LED.setColor(yellow);
     Brain.resetTimer();
-    // press = true;
+
     R_upRuning = true;
     speedlimitOn = true;
 
-    int speedAuto = 127;
-    int disOK = 0;
-
-    double powerstop = 0;
+    const bool autoIntake = !intake_uplaw;
 
     bool shootnow = false;
     bool shootSmooth = false;
 
     // ==================================================
-    // [2] INTAKE DETECTION : ตรวจจับระยะและรับลูก
+    // [2] INTAKE DETECTION
     // ==================================================
-    if (!intake_uplaw)
+    if (autoIntake)
     {
         LED.setColor(blue);
 
-        // รอจนกว่าจะเข้าใกล้ระยะ 180 mm
-        while (distanceBack.objectDistance(mm) > 180)
+        const double startDis = 350.0;
+        const double stopDis = 188.5;
+
+        const double originalMaxspeed = Maxspeed;
+        const double minSpeed = originalMaxspeed * 0.12;
+
+        while (true)
         {
             double dis = distanceBack.objectDistance(mm);
 
-            Brain.Screen.clearLine(3, 1);
-            Brain.Screen.setCursor(3, 1);
-            Brain.Screen.print("Dis: %.2f", dis);
+            if (dis <= stopDis)
+                break;
 
-            if (dis <= 180)
-                disOK++;
-            else
-                disOK = 0;
+            Maxspeed = ShootSmoothSpeed(
+                dis, startDis, stopDis,
+                minSpeed, originalMaxspeed);
 
-            wait(10, msec);
+            wait(5, msec);
         }
 
-        // หยุดระบบขับเคลื่อนก่อนรับลูกบอล
+        LED.setColor(red);
         Drive = false;
 
-        DriveTrainStop_SetStop(coast);
-        wait(30, msec);
+        wait(75, msec);
+
+        Maxspeed = originalMaxspeed;
+
+        SetTorque_DtLeft_DtRight(5, 5);
         DriveTrainStop_SetStop(brake);
 
-        // สั่งกลไกจับลูกบอล
         hand.extend(cylinder2);
-
-        // เปลี่ยนความเร็วสำหรับกรณี Intake
-        speedAuto = -30;
-
         IntakeBeanBag();
     }
+
     intake_uplaw = false;
-    // ==================================================
-    // [3] FRONT DISTANCE CHECK : ตรวจสอบระยะด้านหน้า
-    // ==================================================
     Drive = false;
 
-    wait(100, msec);
-
-    double frontDis = distanceFront.objectDistance(mm);
-
-    // กรณีอยู่ชิดแนวยิงอยู่แล้ว
-    if (frontDis <= 140)
+    // ==================================================
+    // [3] FRONT DISTANCE CHECK
+    // ==================================================
+    if (!autoIntake)
     {
-        DT_Left.setMaxTorque(50, pct);
-        DT_Right.setMaxTorque(50, pct);
-        // DriveTrainStop_SetStop(coast);
-        SetVel_DtLeft_DtRight(100, 100);
+        DriveTrainStop_SetStop(coast);
+
+        SetVel_DtLeft_DtRight(5, 5);
+        SetTorque_DtLeft_DtRight(5, 5);
+
         DT_Left.spin(reverse);
         DT_Right.spin(reverse);
+
+        wait(50, msec);
+    }
+
+    const double frontDis = distanceFront.objectDistance(mm);
+
+    // ==================================================
+    // [4] CLOSE / SMOOTH / NORMAL APPROACH
+    // ==================================================
+
+    // Close Approach
+    if (frontDis <= 140)
+    {
+        SetTorque_DtLeft_DtRight(50, 50);
+        ShootDrive(100, 100, reverse, reverse);
+
         wait(200, msec);
+
         shootnow = true;
     }
 
-    // ==================================================
-    // [4] SMOOTH DECELERATION : ลดความเร็วตามระยะ
-    // ==================================================
+    // Smooth Approach
     else if (frontDis < 450)
     {
-        powerstop = 0;
-
         const double startDis = 450.0;
         const double stopDis = 32.0;
 
         const double minSpeed = 15.0;
         const double maxSpeed = 100.0;
 
-        // ตั้งค่าแรงบิดเริ่มต้น
-        DT_Left.setMaxTorque(100, pct);
-        DT_Right.setMaxTorque(100, pct);
-
-        // ปรับแนวเริ่มต้นตามค่าที่ใช้อยู่เดิม
-        SetVel_DtLeft_DtRight(100, 100);
-
-        DT_Left.spin(forward);
-        DT_Right.spin(reverse);
+        SetTorque_DtLeft_DtRight(100, 100);
+        ShootDrive(100, 100, forward, reverse);
 
         wait(50, msec);
 
         DriveTrainStop_SetStop(coast);
 
-        // ----------------------------------------------
-        // Smoothstep Loop
-        // ----------------------------------------------
         while (true)
         {
             double dis = distanceFront.objectDistance(mm);
 
-            // ถึงระยะเป้าหมายแล้วออกจาก Loop
             if (dis <= stopDis)
                 break;
 
-            // Normalize ระยะ
-            double t = (dis - stopDis) /
-                       (startDis - stopDis);
+            double speed = ShootSmoothSpeed(
+                dis, startDis, stopDis,
+                minSpeed, maxSpeed);
 
-            if (t > 1.0)
-                t = 1.0;
-
-            if (t < 0.0)
-                t = 0.0;
-
-            // Smoothstep
-            double smooth = t * t * (3.0 - 2.0 * t);
-
-            // คำนวณความเร็วหลัก
-            double currentSpeed =
-                minSpeed + (maxSpeed - minSpeed) * smooth;
-
-            // ปรับความเร็วซ้ายและขวา
-            double leftSpeed = currentSpeed * 0.9;
-            double rightSpeed = currentSpeed;
-
-            // จำกัดความเร็ว
-            if (leftSpeed < 0)
-                leftSpeed = 0;
-
-            if (rightSpeed > 127)
-                rightSpeed = 127;
-
-            // สั่งความเร็ว
-            SetVel_DtLeft_DtRight(leftSpeed, rightSpeed);
-
-            // สั่งถอยหลัง
-            DT_Left.spin(reverse);
-            DT_Right.spin(reverse);
+            ShootDrive(speed, speed, reverse, reverse);
 
             wait(10, msec);
         }
 
-        // แจ้งว่าผ่านระบบ Smooth แล้ว
         shootSmooth = true;
     }
 
-    // ==================================================
-    // [5] NORMAL APPROACH : เคลื่อนที่เข้าหากำแพงแบบปกติ
-    // ==================================================
+    // Normal Approach
     else
     {
-        SetVel_DtLeft_DtRight(speedAuto, 127);
-    }
+        SetTorque_DtLeft_DtRight(100, 100);
 
-    // ----------------------------------------------
-    // กรณีที่ไม่ได้ใช้ Smooth และไม่ได้ชิดแนวยิงแล้ว
-    // ----------------------------------------------
-    if (!shootnow && !shootSmooth)
-    {
-        DT_Left.spin(reverse);
-        DT_Right.spin(reverse);
+        ShootDrive(autoIntake ? 30 : 127,
+                   127, reverse, reverse);
 
-        wait(0.2, seconds);
-    }
+        wait(150, msec);
 
-    // กรณี Intake ต้องกำหนดความเร็วใหม่
-    if (speedAuto == -30 && !shootnow && !shootSmooth)
-    {
-        SetVel_DtLeft_DtRight(100.0, 100.0);
+        if (autoIntake)
+            ShootDrive(100, 127, reverse, reverse);
 
-        DT_Left.spin(reverse);
-        DT_Right.spin(reverse);
-    }
-
-    // รอจนเข้าเขตระยะ 450 mm
-    if (!shootnow && !shootSmooth)
-    {
-        while (distanceFront.objectDistance(mm) >= 450)
-        {
-            printf("I am in\n");
+        while (distanceFront.objectDistance(mm) >= 255)
             wait(5, msec);
-        }
+
+        DriveTrainStop_SetStop(hold);
     }
 
     // ==================================================
-    // [6] WALL ALIGNMENT : ปรับแนวเข้าชิดกำแพง
+    // [5] WALL ALIGNMENT
     // ==================================================
-
-    // หยุดแบบ Coast ก่อนปรับแนว
     DriveTrainStop_SetStop(coast);
 
     if (!shootnow && !shootSmooth)
-    {
-        wait(0.3, seconds);
-    }
+        wait(50, msec);
 
-    // ลด Torque เพื่อให้การปรับแนวไม่รุนแรง
-    DT_Left.setMaxTorque(30, pct);
-    DT_Right.setMaxTorque(30, pct);
-
-    // ปรับความเร็วซ้ายและขวาไม่เท่ากัน
-    SetVel_DtLeft_DtRight(40.0, 60.0);
-
-    DT_Left.spin(reverse);
-    DT_Right.spin(reverse);
+    SetTorque_DtLeft_DtRight(15, 15);
+    ShootDrive(40, 60, reverse, reverse);
 
     if (!shootnow)
     {
-        wait(0.3, seconds);
+        wait(50, msec);
+        SetTorque_DtLeft_DtRight(20, 20);
+
+        wait(50, msec);
     }
 
-    // ==================================================
-    // [7] STOP DETECTION : รอให้มอเตอร์ลดความเร็ว
-    // ==================================================
+    SetTorque_DtLeft_DtRight(30, 30);
 
-    while (
-        fabs(DT_Right.velocity(percent)) > powerstop &&
-        fabs(DT_Left.velocity(percent)) > powerstop)
+    if (!shootnow)
+        wait(50, msec);
+
+    // ==================================================
+    // [6] STOP DETECTION
+    // ==================================================
+    const double stopSpeed = 5.0;
+    const int timeout = shootnow ? 50 : 250;
+
+    int stableTime = 0;
+
+    for (int elapsed = 0; elapsed < timeout; elapsed += 5)
     {
-        wait(20, msec);
+        double leftVel = fabs(DT_Left.velocity(percent));
+        double rightVel = fabs(DT_Right.velocity(percent));
+
+        stableTime = (leftVel <= stopSpeed &&
+                      rightVel <= stopSpeed)
+                         ? stableTime + 5
+                         : 0;
+
+        if (stableTime >= 30)
+            break;
+
+        wait(5, msec);
     }
 
-    // กำหนดความเร็วต่ำก่อนยิง
-    SetVel_DtLeft_DtRight(20.0, 20.0);
-
-    // คืน Torque สำหรับระบบยิง
-    DT_Left.setMaxTorque(100, pct);
-    DT_Right.setMaxTorque(100, pct);
-
-    DT_Left.spin(reverse);
-    DT_Right.spin(reverse);
-
     // ==================================================
-    // [8] FIRE : ระบบยิง
+    // [7] FIRE
     // ==================================================
-
-    // FiringUnit.spin(reverse);
-    // wait(0.08, seconds);
-
-    // ยิง
     FiringUnit.spin(forward);
-    wait(0.2, seconds);
+    wait(150, msec);
 
     // ==================================================
-    // [9] EXIT : เคลื่อนที่ออกจากจุดยิง
+    // [8] EXIT
     // ==================================================
-
-    SetVel_DtLeft_DtRight(100.0, 100.0);
+    SetVel_DtLeft_DtRight(100, 100);
+    SetTorque_DtLeft_DtRight(100, 100);
 
     reload_Now = true;
 
     DT_Left.spin(forward);
     DT_Right.spin(forward);
 
-    wait(0.2, seconds);
-    // press = false;
+    wait(60, msec);
 
-    // หมุนปรับทิศทางหลังยิงลูกที่ 2
     if (countBB >= 2 && !GoToAutoShoot)
     {
-        DT_Left.spin(reverse);
-        DT_Right.spin(forward);
-
-        wait(0.2, seconds);
+        ShootDrive(0, 100, reverse, forward);
+        wait(150, msec);
     }
 
     // ==================================================
-    // [10] AUTO SHOOT : ยิงต่ออัตโนมัติ
+    // [9] AUTO SHOOT
     // ==================================================
-
     if (GoToAutoShoot)
     {
         R_upRuning = false;
-
         Auto_shot();
-
         GoToAutoShoot = false;
     }
 
     // ==================================================
-    // [11] RESET : คืนค่าสถานะระบบ
+    // [10] RESET
     // ==================================================
-
-    countBB += 1;
+    countBB++;
 
     Drive = true;
-
     Intake_Already_done = false;
-
     R_upRuning = false;
-
     speedlimitOn = false;
 
     LED.setColor(green);
@@ -505,7 +466,7 @@ void Auto_shot()
             // ----------------------------------------------
             if (!firstAutoshoot)
             {
-                SetVel_DtLeft_DtRight(10.0, 100.0);
+                SetVel_DtLeft_DtRight(5.0, 100.0);
 
                 DT_Left.spin(forward);
                 DT_Right.spin(forward);
@@ -524,15 +485,15 @@ void Auto_shot()
                 DT_Left.spin(reverse);
                 DT_Right.spin(forward);
 
-                wait(0.13, sec);
+                wait(0.1, sec);
 
                 // เคลื่อนที่ไปข้างหน้า
-                SetVel_DtLeft_DtRight(100.0, 10.0);
+                SetVel_DtLeft_DtRight(5.0, 100.0);
 
                 DT_Left.spin(forward);
                 DT_Right.spin(forward);
 
-                wait(0.1, sec);
+                wait(0.18, sec);
             }
 
             // เปลี่ยนสถานะหลังจากเคลื่อนที่ครั้งแรก
@@ -543,7 +504,7 @@ void Auto_shot()
             // ==================================================
 
             // กำหนดความเร็วสำหรับการเคลื่อนที่เข้าหาจุดรับลูก
-            SetVel_DtLeft_DtRight(70.0, 70.0);
+            SetVel_DtLeft_DtRight(80.0, 80.0);
 
             DT_Left.spin(forward);
             DT_Right.spin(forward);
@@ -553,12 +514,13 @@ void Auto_shot()
             // รอจนกว่า Distance Back จะตรวจพบระยะ 180 mm
             while (true)
             {
-                if (distanceBack.objectDistance(mm) <= 180)
+                // if (distanceBack.objectDistance(mm) <= 183)
+                if (distanceBack.objectDistance(mm) <= 185)
                 {
                     count++;
 
                     // ต้องตรวจพบครบ 3 ครั้งจึงออกจาก Loop
-                    if (count == 3)
+                    if (count == 1)
                     {
                         break;
                     }
@@ -573,8 +535,12 @@ void Auto_shot()
 
             // หยุดระบบขับเคลื่อนแบบ Coast
             DriveTrainStop_SetStop(coast);
+            // SetVel_DtLeft_DtRight(5.0, 5.0);
 
-            wait(35, msec);
+            // DT_Left.spin(forward);
+            // DT_Right.spin(forward);
+
+            // wait(0.048, sec);
 
             // ตั้งค่ามอเตอร์ Intake
             Intake.setVelocity(127, percent);
@@ -710,7 +676,7 @@ void Auto_shot()
 
             DriveTrainStop_SetStop(brake);
 
-            wait(0.3, sec);
+            // wait(0.3, sec);
 
             // ==================================================
             // [13] EXIT CONDITION : ตรวจสอบเงื่อนไขออกจาก Loop
@@ -748,83 +714,83 @@ void TurnRight()
     // {
     //     press = true;
     // countturn = 0;
-        if (!I_want_to_drive)
+    if (!I_want_to_drive)
+    {
+        I_want_to_drive = true;
+        TurnRightNow = true;
+    }
+    else
+    {
+        Drive = false;
+        wait(0.1, sec);
+        if (countturn == 0)
         {
-            I_want_to_drive = true;
-            TurnRightNow = true;
+            // intake_uplaw = true;
+            double turnWait = 0.47 + (MaxWait - 32) * 0.04;
+            SetVel_DtLeft_DtRight(100.0, 90.0);
+            DT_Left.spin(forward);
+            DT_Right.spin(forward);
+            wait(turnWait > 0.0 ? turnWait : 0.0, sec);
+            SetVel_DtLeft_DtRight(100.0, 5.0);
+            DT_Left.spin(forward);
+            DT_Right.spin(forward);
+            wait(0.3, sec);
+            // wait(100000000, sec);
+            // SetVel_DtLeft_DtRight(100.0, 100.0);
+            // DT_Left.spin(forward);
+            // DT_Right.spin(forward);
+            // wait(0.9, sec);
+            // IntakeBeanBag();
+            // SetVel_DtLeft_DtRight(100.0, 5.0);
+            // DT_Left.spin(reverse);
+            // DT_Right.spin(reverse);
+            // wait(0.27, sec);
+            // SetVel_DtLeft_DtRight(100.0, 100.0);
+            // DT_Left.spin(reverse);
+            // DT_Right.spin(reverse);
+            // wait(0.6, sec);
+            DriveTrainStop_SetStop(brake);
+            wait(0.2, sec);
+            // press = false;
         }
         else
         {
-            Drive = false;
-            wait(0.1, sec);
-            if (countturn == 0)
-            {
-                // intake_uplaw = true;
-                double turnWait = 0.47 + (MaxWait - 32) * 0.04;
-                SetVel_DtLeft_DtRight(100.0, 90.0);
-                DT_Left.spin(forward);
-                DT_Right.spin(forward);
-                wait(turnWait > 0.0 ? turnWait : 0.0, sec);
-                SetVel_DtLeft_DtRight(100.0, 5.0);
-                DT_Left.spin(forward);
-                DT_Right.spin(forward);
-                wait(0.3, sec);
-                // wait(100000000, sec);
-                // SetVel_DtLeft_DtRight(100.0, 100.0);
-                // DT_Left.spin(forward);
-                // DT_Right.spin(forward);
-                // wait(0.9, sec);
-                // IntakeBeanBag();
-                // SetVel_DtLeft_DtRight(100.0, 5.0);
-                // DT_Left.spin(reverse);
-                // DT_Right.spin(reverse);
-                // wait(0.27, sec);
-                // SetVel_DtLeft_DtRight(100.0, 100.0);
-                // DT_Left.spin(reverse);
-                // DT_Right.spin(reverse);
-                // wait(0.6, sec);
-                DriveTrainStop_SetStop(brake);
-                wait(0.2, sec);
-                // press = false;
-            }
-            else
-            {
-                // wait(0.15, sec);
-                SetVel_DtLeft_DtRight(100.0, 100.0);
-                DT_Left.spin(forward);
-                DT_Right.spin(reverse);
-                wait(0.3, sec);
-                DriveTrainStop_SetStop(brake);
-                wait(0.1, sec);
-                SetVel_DtLeft_DtRight(100.0, 100.0);
-                DT_Left.spin(forward);
-                DT_Right.spin(forward);
-                wait(0.38, sec);
-                SetVel_DtLeft_DtRight(100.0, 5.0);
-                DT_Left.spin(forward);
-                DT_Right.spin(forward);
-                wait(0.33, sec);
-                DriveTrainStop_SetStop(brake);
-                // wait(0.1, sec);
-                SetVel_DtLeft_DtRight(100.0, 90.0);
-                DT_Left.spin(forward);
-                DT_Right.spin(forward);
-                wait(0.3, sec);
-                // IntakeBeanBag();
-                // SetVel_DtLeft_DtRight(100.0, 100.0);
-                // DT_Left.spin(reverse);
-                // DT_Right.spin(reverse);
-                // wait(0.38, sec);
-                // SetVel_DtLeft_DtRight(100.0, 5.0);
-                // DT_Left.spin(reverse);
-                // DT_Right.spin(reverse);
-                // wait(0.5, sec);
-                // press = false;
-            }
+            // wait(0.15, sec);
+            SetVel_DtLeft_DtRight(100.0, 100.0);
+            DT_Left.spin(forward);
+            DT_Right.spin(reverse);
+            wait(0.3, sec);
             DriveTrainStop_SetStop(brake);
             wait(0.1, sec);
-            countturn++;
-            Drive = true;
+            SetVel_DtLeft_DtRight(100.0, 100.0);
+            DT_Left.spin(forward);
+            DT_Right.spin(forward);
+            wait(0.38, sec);
+            SetVel_DtLeft_DtRight(100.0, 5.0);
+            DT_Left.spin(forward);
+            DT_Right.spin(forward);
+            wait(0.33, sec);
+            DriveTrainStop_SetStop(brake);
+            // wait(0.1, sec);
+            SetVel_DtLeft_DtRight(100.0, 90.0);
+            DT_Left.spin(forward);
+            DT_Right.spin(forward);
+            wait(0.3, sec);
+            // IntakeBeanBag();
+            // SetVel_DtLeft_DtRight(100.0, 100.0);
+            // DT_Left.spin(reverse);
+            // DT_Right.spin(reverse);
+            // wait(0.38, sec);
+            // SetVel_DtLeft_DtRight(100.0, 5.0);
+            // DT_Left.spin(reverse);
+            // DT_Right.spin(reverse);
+            // wait(0.5, sec);
+            // press = false;
         }
+        DriveTrainStop_SetStop(brake);
+        wait(0.1, sec);
+        countturn++;
+        Drive = true;
+    }
     // }
 }
