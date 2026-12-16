@@ -104,6 +104,7 @@ int main()
     // relord
     Reload();
     // L4down
+    dumme.retract(cylinder1);
     L4_down();
     LED.setColor(green);
 

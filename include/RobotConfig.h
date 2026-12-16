@@ -11,6 +11,7 @@ extern vex::motor_group DT_Right;
 extern vex::motor FiringUnit;
 extern vex::motor Intake;
 extern vex::pneumatic hand;
+extern vex::pneumatic dumme;
 extern vex::touchled LED;
 extern vex::distance distanceFront;
 extern vex::distance distanceBack;

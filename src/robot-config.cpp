@@ -27,6 +27,8 @@ motor FiringUnit = motor(PORT3, true);
 motor Intake = motor(PORT10);
 
 pneumatic hand = pneumatic(PORT2);
+
+pneumatic dumme = pneumatic(PORT5);
 //cy 2 คือ Intake
 //cy 1 คือ L4
 
