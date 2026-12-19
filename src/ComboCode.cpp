@@ -14,6 +14,7 @@ int countturn = 0;
 int MaxWait = 29;
 double disShoot = 594;
 double MAX_JUMP = 36;
+// double L4waittime = 0; //v7
 bool press = false;
 bool AutoShootRuning = false;
 bool speedlimitOn = false;
@@ -45,8 +46,10 @@ void Intake_L4()
         wait(0.35, sec);
         Drive = true;
         Grab_Action();
-        wait(0.1, sec);
+        wait(0.2, sec);
         Intake_up();
+        Intake.setStopping(coast);
+        Intake.stop();
     }
 }
 
@@ -54,8 +57,14 @@ void Start_game()
 {
     Brain.resetTimer();
     Drive = false;
-    // แบบที่ 1 -----------------
+    Intake.setStopping(coast);
+    Intake.stop();
+    
     DriveTrainStop_SetStop(brake);
+    // Intake.setVelocity(127, percent);         // v7
+    // Intake.setMaxTorque(100, percent);        // v7
+    // Intake.spinFor(forward, 300, deg, false); // v7
+    // แบบที่ 1 ----------------- v6
     SetVel_DtLeft_DtRight(10, 100);
     DT_Left.spin(forward);
     DT_Right.spin(forward);
@@ -66,7 +75,8 @@ void Start_game()
     DT_Left.spin(forward);
     DT_Right.spin(forward);
     wait(0.2, sec);
-    // แบบที่ 2-----------------
+
+    // แบบที่ 2-----------------v7
     // DriveTrainStop_SetStop(brake);
     // SetVel_DtLeft_DtRight(10, 60);
     // DT_Left.spin(forward);
@@ -87,18 +97,28 @@ void Start_game()
     // DT_Right.stop();
     // L4_Combo();
     Intake_action_now = true;
-    Intake.setStopping(hold);
     wait(0.1, sec);
     intake_Now = true;
-    wait(0.35, sec);
+    wait(0.2, sec);
     L4_up();
-    wait(0.6, sec); // 0.6 sec
+    // wait(0.35, sec); // 0.6 sec
+    // dumme.extend(cylinder1);
+    // v6
+    wait(0.4, sec);
     dumme.extend(cylinder1);
+    wait(0.2, sec);
+    dumme.retract(cylinder1);
+    // v7
+    // wait(0.7, sec);
+    // dumme.extend(cylinder1);
+    // wait(0.4, sec);
+    // dumme.retract(cylinder1);
+    //
     SetVel_DtLeft_DtRight(100, 100);
     DT_Left.spinFor(reverse, 100, degrees, false);
     Intake_action_now = true;
     L4_down();
-    dumme.retract(cylinder1);
+    // dumme.retract(cylinder1);
     intake_Now = true;
     DT_Right.spinFor(reverse, 100, degrees, true);
     SetVel_DtLeft_DtRight(100, 100);
@@ -112,9 +132,10 @@ void L4_Combo()
 {
     Brain.resetTimer();
     Drive = false;
+    Intake.setStopping(coast);
+    Intake.stop();
     Intake_action_now = true;
     DriveTrainStop_SetStop(hold);
-    Intake.setStopping(hold);
     // wait(0.1, sec);
     SetVel_DtLeft_DtRight(100, 100);
     DT_Left.spinFor(forward, 500, degrees, false);
@@ -122,20 +143,25 @@ void L4_Combo()
     // wait(0.15, sec);
     intake_Now = true;
     // Intake_down();
-    wait(0.35, sec);
+    wait(0.4, sec);
     L4_up();
-    wait(0.6, sec);
+    wait(0.5, sec); //v6
+    // wait(0.6 + L4waittime, sec); // v7
+    // L4waittime += 0.2; //v7
     dumme.extend(cylinder1);
+    wait(0.2, sec); //v6
+    // wait(0.2, sec); // v7
+    dumme.retract(cylinder1);//v6
     SetVel_DtLeft_DtRight(100, 100);
     DT_Left.spinFor(reverse, 220, degrees, false);
     Intake_action_now = true;
-    dumme.retract(cylinder1);
+    // dumme.retract(cylinder1); // v7
     L4_down();
     intake_Now = true;
     DT_Right.spinFor(reverse, 220, degrees, true);
     DriveTrainStop_SetStop(coast);
     wait(0.1, sec);
-    Drive = true;   
+    Drive = true;
 }
 
 // ==================================================
