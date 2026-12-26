@@ -22,7 +22,7 @@ int TimeLimit()
     {
         // if (start)
         // {
-        if (Brain.Timer.value() >= 300.0)
+        if (Brain.Timer.value() >= 60.0)
         {
             // if(Brain.Timer.value() >= 30.0){
             //     hand.pumpOff();
@@ -31,8 +31,8 @@ int TimeLimit()
         }
         if (Controller.AxisD.position() > 80)
         {
-            Brain.Screen.clearLine(1, 1);
-            Brain.Screen.setCursor(1, 1);
+            Brain.Screen.clearLine(4, 1);
+            Brain.Screen.setCursor(4, 1);
             Brain.Screen.print("PWS: %.2f mm", disShoot);
             disShoot += 4;
             MaxWait += 1;
@@ -49,8 +49,8 @@ int TimeLimit()
         }
         else if (Controller.AxisD.position() < -80)
         {
-            Brain.Screen.clearLine(1, 1);
-            Brain.Screen.setCursor(1, 1);
+            Brain.Screen.clearLine(4, 1);
+            Brain.Screen.setCursor(4, 1);
             Brain.Screen.print("PWS: %.2f mm", disShoot);
             disShoot -= 4;
             MaxWait -= 1;
@@ -65,8 +65,14 @@ int TimeLimit()
                 LED.setColor(green);
             }
         }
+        Brain.Screen.setCursor(3, 1);
+        Brain.Screen.print("Heading : %6.2f   ", headNow);
+        // int dd = DT_Left.velocity(percent);
+        // int ff = DT_Right.velocity(percent);
+        // printf("\n%d", dd);
+        // printf("\n%d", ff);
         // }
-        wait(20, msec);
+        wait(10, msec);
     }
     return 0;
 }
@@ -107,24 +113,33 @@ int main()
     dumme.retract(cylinder1);
     L4_down();
     LED.setColor(green);
-
+    // MotorSet
+    SetVel_DtLeft_DtRight(3, 3);
+    DT_Left.spin(reverse);
+    DT_Right.spin(reverse);
+    wait(1000, msec);
+    CalibrateInertial();
+    IntakeCheckUp_Down();
+    // DriveTrainStop_SetStop(brake);
+    // L4_up();
     // ============== action ==================
     // event Button
-    Controller.ButtonLUp.pressed(L4_Combo);
-    Controller.ButtonLDown.pressed(IntakeCheckUp_Down);
-    Controller.ButtonFUp.pressed(L4_Check_Up_Down);
-    Controller.ButtonFDown.pressed(IntakeBeanBag);
-    Controller.ButtonRUp.pressed(Shoot);
-    Controller.ButtonRDown.pressed(Auto_shot);
-    Controller.ButtonEUp.pressed(shootDm);
-    Controller.ButtonEDown.pressed(Intake_L4);
-    Controller.ButtonR3.pressed(Start_game);
-    Controller.ButtonL3.pressed(TurnRight);
+    // Controller.ButtonLUp.pressed(L4_Combo);
+    // Controller.ButtonLDown.pressed(IntakeCheckUp_Down);
+    // Controller.ButtonFUp.pressed(L4_Check_Up_Down);
+    // Controller.ButtonFDown.pressed(IntakeBeanBag);
+    // Controller.ButtonRUp.pressed(Shoot);
+    // Controller.ButtonRDown.pressed(Auto_shot);
+    // Controller.ButtonEUp.pressed(shootDm);
+    // Controller.ButtonEDown.pressed(Intake_L4);
+    // Controller.ButtonR3.pressed(Start_game);
+    // Controller.ButtonL3.pressed(TurnRight);
+    LED.pressed(Auto_runting);
 
     // task
     vex::task Intake_auto(getIntake);
     vex::task Reload_auto(getReload);
-    vex::task driveTask(drive);
-    vex::task speedlimitTask(speedlimit);
+    // vex::task driveTask(drive);
+    vex::task speedlimitTask(HeadNow);
     vex::task timeLimit(TimeLimit);
 }

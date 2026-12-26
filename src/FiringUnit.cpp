@@ -5,27 +5,30 @@
 #include "ComboCode.h"
 
 using namespace vex;
+bool Im_reload = false;
 
 void Reload()
 {
+    Im_reload = true;
     printf("\ngetRR");
     FiringUnit.setVelocity(127, pct);
     FiringUnit.setMaxTorque(127, pct);
     FiringUnit.setStopping(brake);
     FiringUnit.spin(reverse);
     wait(0.2, sec);
-    while (fabs(FiringUnit.velocity(pct)) > 0)
+    while (fabs(FiringUnit.velocity(pct)) > 2)
     {
         wait(5, msec);
     }
     // wait(100, msec);
-    FiringUnit.stop();
-    FiringUnit.spin(reverse);
     if (!AutoShootRuning)
     {
-        wait(300, msec);
+        FiringUnit.stop();
+        FiringUnit.spin(reverse);
+        wait(150, msec);
         FiringUnit.stop();
     }
+    Im_reload = false;
 }
 
 void shootDm()

@@ -15,5 +15,6 @@ extern vex::pneumatic dumme;
 extern vex::touchled LED;
 extern vex::distance distanceFront;
 extern vex::distance distanceBack;
+extern vex::distance distanceAuto;
 
 void vexcodeInit();

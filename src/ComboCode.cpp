@@ -11,6 +11,7 @@ using namespace vex;
 
 int countBB = 0;
 int countturn = 0;
+int countL4 = 0;
 int MaxWait = 29;
 double disShoot = 594;
 double MAX_JUMP = 36;
@@ -39,11 +40,12 @@ void Intake_L4()
         Drive = false;
         wait(0.1, sec);
         DriveTrainStop_SetStop(brake);
-        SetVel_DtLeft_DtRight(50, 50);
+        SetVel_DtLeft_DtRight(25, 25);
         DT_Left.spinFor(forward, 70, degrees, false);
-        DT_Right.spinFor(forward, 70, degrees, false);
+        DT_Right.spinFor(forward, 70, degrees, true);
         wait(0.35, sec);
         Drive = true;
+        DriveTrainStop_SetStop(brake);
         Grab_Action();
         wait(0.1, sec);
         Intake_up();
@@ -55,33 +57,34 @@ void Start_game()
     Brain.resetTimer();
     Drive = false;
     // แบบที่ 1 -----------------
-    DriveTrainStop_SetStop(brake);
-    SetVel_DtLeft_DtRight(10, 100);
-    DT_Left.spin(forward);
-    DT_Right.spin(forward);
-    wait(0.46, sec);
     // DriveTrainStop_SetStop(brake);
+    // SetVel_DtLeft_DtRight(40, 40);
+    // DT_Left.spin(forward);
+    // DT_Right.spin(forward);
+    // wait(0.1, sec);
+    // // DriveTrainStop_SetStop(brake);
+    // // wait(0.2, sec);
+    // SetVel_DtLeft_DtRight(70, 30);
+    // DT_Left.spin(forward);
+    // DT_Right.spin(forward);
     // wait(0.2, sec);
-    SetVel_DtLeft_DtRight(70, 30);
-    DT_Left.spin(forward);
-    DT_Right.spin(forward);
-    wait(0.2, sec);
     // แบบที่ 2-----------------
     // DriveTrainStop_SetStop(brake);
     // SetVel_DtLeft_DtRight(10, 60);
     // DT_Left.spin(forward);
     // DT_Right.spin(forward);
     // wait(0.33, sec);
-    // SetVel_DtLeft_DtRight(50, 45);
-    // DT_Left.spin(forward);
-    // DT_Right.spin(forward);
+    SetVel_DtLeft_DtRight(40, 25);
+    DT_Left.spin(forward);
+    DT_Right.spin(forward);
+    wait(0.33, sec);
     // --------------------------
-    while (DT_Left.velocity(pct) > 5 && DT_Right.velocity(pct) > 5)
+    while (DT_Left.velocity(pct) > 0 && DT_Right.velocity(pct) > 0)
     {
         /* code */
         wait(20, msec);
     }
-    wait(50, msec);
+    wait(100, msec);
     // start
     // DT_Left.stop();
     // DT_Right.stop();
@@ -92,19 +95,39 @@ void Start_game()
     intake_Now = true;
     wait(0.35, sec);
     L4_up();
-    wait(0.6, sec); // 0.6 sec
+    // wait(0.35, sec); // 0.6 sec
+    // dumme.extend(cylinder1);
+    wait(0.45, sec);
     dumme.extend(cylinder1);
-    SetVel_DtLeft_DtRight(100, 100);
-    DT_Left.spinFor(reverse, 100, degrees, false);
-    Intake_action_now = true;
-    L4_down();
+    wait(0.2, sec);
     dumme.retract(cylinder1);
+    SetVel_DtLeft_DtRight(80, 80);
+    if (countL4 <= 1)
+    {
+        DT_Left.spinFor(reverse, 140, degrees, false);
+    }
+    else
+    {
+        DT_Left.stop();
+    }
+    Intake_action_now = true;
+    
+    // dumme.retract(cylinder1);
     intake_Now = true;
-    DT_Right.spinFor(reverse, 100, degrees, true);
-    SetVel_DtLeft_DtRight(100, 100);
-    DT_Left.spinFor(forward, 50, degrees, false);
-    DT_Right.spinFor(reverse, 50, degrees, true);
-    hand.pumpOn();
+    wait(0.2, sec);
+    L4_down();
+    if (countL4 <= 1)
+    {
+        DT_Right.spinFor(reverse, 160, degrees, true);
+    }
+    else
+    {
+        DT_Left.stop();
+    }
+    // SetVel_DtLeft_DtRight(25, 25);
+    // DT_Left.spinFor(forward, 32, degrees, false);
+    // DT_Right.spinFor(reverse, 32, degrees, true);
+    // hand.pumpOn();
     Drive = true;
 }
 
@@ -113,6 +136,7 @@ void L4_Combo()
     Brain.resetTimer();
     Drive = false;
     Intake_action_now = true;
+    countL4 += 1;
     DriveTrainStop_SetStop(hold);
     Intake.setStopping(hold);
     // wait(0.1, sec);
@@ -122,20 +146,21 @@ void L4_Combo()
     // wait(0.15, sec);
     intake_Now = true;
     // Intake_down();
-    wait(0.35, sec);
+    wait(0.5, sec);
     L4_up();
-    wait(0.6, sec);
+    wait(0.5, sec);
     dumme.extend(cylinder1);
-    SetVel_DtLeft_DtRight(100, 100);
-    DT_Left.spinFor(reverse, 220, degrees, false);
-    Intake_action_now = true;
+    wait(0.2, sec);
     dumme.retract(cylinder1);
+    SetVel_DtLeft_DtRight(80, 80);
+    DT_Left.spinFor(reverse, 130, degrees, false);
+    Intake_action_now = true;
     L4_down();
     intake_Now = true;
-    DT_Right.spinFor(reverse, 220, degrees, true);
-    DriveTrainStop_SetStop(coast);
+    DT_Right.spinFor(reverse, 130, degrees, true);
+    DriveTrainStop_SetStop(brake);
     wait(0.1, sec);
-    Drive = true;   
+    Drive = true;
 }
 
 // ==================================================
@@ -173,8 +198,6 @@ void Shoot()
     // ==================================================
     // [1] INITIALIZE
     // ==================================================
-    if (R_upRuning || AutoShootRuning)
-        return;
 
     R_upRuning = true;
 
@@ -190,42 +213,6 @@ void Shoot()
     // ==================================================
     // [2] INTAKE DETECTION
     // ==================================================
-    if (autoIntake)
-    {
-        LED.setColor(blue);
-
-        const double startDis = 355.0;
-        const double stopDis = 189;
-
-        const double originalMaxspeed = Maxspeed;
-        const double minSpeed = originalMaxspeed * 0.11;
-
-        while (true)
-        {
-            double dis = distanceBack.objectDistance(mm);
-
-            if (dis <= stopDis)
-                break;
-
-            Maxspeed = ShootSmoothSpeed(
-                dis, startDis, stopDis,
-                minSpeed, originalMaxspeed);
-
-            wait(5, msec);
-        }
-
-        LED.setColor(red);
-        Drive = false;
-
-        wait(75, msec);
-
-        SetTorque_DtLeft_DtRight(5, 5);
-        DriveTrainStop_SetStop(brake);
-        Maxspeed = originalMaxspeed;
-
-        hand.extend(cylinder2);
-        IntakeBeanBag();
-    }
 
     intake_uplaw = false;
     Drive = false;
@@ -368,6 +355,10 @@ void Shoot()
     // ==================================================
     // [7] FIRE
     // ==================================================
+    while (Im_reload)
+    {
+        wait(5, msec);
+    }
     FiringUnit.spin(forward);
     wait(150, msec);
 
@@ -761,7 +752,10 @@ void Auto_shot()
         // ==================================================
         // [3] AUTO SHOOT LOOP : วนทำงาน Auto Shoot
         // ==================================================
-        while (true)
+
+        int bagCount = 0;
+
+        while (bagCount <= 3)
         {
             // ตัวนับจำนวนครั้งที่ตรวจพบระยะ Intake
             // int count = 0;
@@ -861,7 +855,7 @@ void Auto_shot()
 
             IntakeBeanBag();
 
-            wait(250, msec);
+            wait(380, msec);
 
             // ==================================================
             // [7] GO TO SHOOT POSITION : เข้าตำแหน่งยิง
@@ -983,6 +977,7 @@ void Auto_shot()
                 SetTorque_DtLeft_DtRight(100, 100);
                 break;
             }
+            bagCount++;
         }
 
         // ==================================================
@@ -1087,4 +1082,15 @@ void TurnRight()
         countturn++;
         Drive = true;
     }
+}
+
+void TurnShootBlueBB()
+{
+    ShootDrive(20, 40, reverse, forward);
+    wait(500, msec);
+    while (fabs(DT_Left.velocity(pct) >= 10))
+    {
+        wait(10, msec);
+    }
+    DriveTrainStop_SetStop(brake);
 }

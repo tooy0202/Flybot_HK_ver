@@ -38,6 +38,8 @@ distance distanceFront = distance(PORT4);
 
 distance distanceBack = distance(PORT9);
 
+distance distanceAuto = distance(PORT11);
+
 void initializeRandomSeed()
 {
     wait(100, msec);

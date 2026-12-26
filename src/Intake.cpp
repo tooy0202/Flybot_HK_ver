@@ -43,7 +43,7 @@ void Intake_up()
     // no.8 = 380
     if (AutoShootRuning)
     {
-        intakeWaitTime = 320;
+        intakeWaitTime = 310;
     }
     while (fabs(Intake.velocity(pct)) > 5 &&
            waitTime < intakeWaitTime)
@@ -55,6 +55,7 @@ void Intake_up()
     Intake_action_now = true;
     Intake_Already_done = true;
     Grab_Action();
+    Intake.stop(coast);
     // Intake.stop();
 }
 
@@ -86,7 +87,7 @@ void Intake_down()
     }
     if (AutoShootRuning || !L4_actionNow)
     {
-        Intake.setVelocity(10, percent);
+        Intake.setVelocity(100, percent);
         Intake.spin(forward);
     }
     else
